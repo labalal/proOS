@@ -1299,7 +1299,7 @@ static void command_about(void)
     about_print_row(logo[0], NULL, "root@proOS");
     about_print_row(logo[1], NULL, "----------");
 
-    about_print_row(logo[2], "OS", "proOS v0.11 (graphics)");
+    about_print_row(logo[2], "OS", "proOS v0.3.1 (graphics)");
     about_print_row(logo[3], "Kernel", "proOS i686-elf monolithic/hybrid");
 
     pos = 0;
