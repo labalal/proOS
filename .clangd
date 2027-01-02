@@ -1,0 +1,117 @@
+If:
+  PathMatch: (kernel|gui|modules|apps)/.*
+CompileFlags:
+  Compiler: clang
+  Add:
+    - --target=i686-elf
+    - -m32
+    - -ffreestanding
+    - -fno-stack-protector
+    - -fno-builtin
+    - -mno-sse
+    - -mno-sse2
+    - -msoft-float
+    - -Wall
+    - -Wextra
+    - -I../include
+    - -I../kernel
+    - -I../gui
+    - -I../apps
+    - -I../../include
+    - -I../../kernel
+    - -I../../gui
+    - -I../../apps
+    - -DHAVE_EMBEDDED_FONT
+    - -DEMBEDDED_FONT_START=_binary_assets_font_bdf_start
+    - -DEMBEDDED_FONT_END=_binary_assets_font_bdf_end
+
+---
+If:
+  PathMatch: (kernel|gui|modules|apps)/.*\.c$
+CompileFlags:
+  Add: [-std=gnu99]
+
+---
+If:
+  PathMatch: (kernel|gui|modules|apps)/.*\.(cc|cpp|cxx)$
+CompileFlags:
+  Compiler: clang++
+  Add:
+    - -std=gnu++17
+    - -fno-exceptions
+    - -fno-rtti
+    - -fno-threadsafe-statics
+
+---
+If:
+  PathMatch: modules/[^/]+_module\.c$
+CompileFlags:
+  Add: [-DMODULE_BUILD]
+
+---
+If:
+  PathMatch: kernel/fat16_image\.c$
+CompileFlags:
+  Compiler: clang
+  Remove:
+    - --target=*
+    - -m32
+    - -ffreestanding
+    - -fno-stack-protector
+    - -fno-builtin
+    - -mno-sse
+    - -mno-sse2
+    - -msoft-float
+    - -DHAVE_EMBEDDED_FONT
+    - -DEMBEDDED_FONT_START=*
+    - -DEMBEDDED_FONT_END=*
+    - -std=*
+  Add:
+    - -std=gnu99
+    - -DFAT16_IMAGE_STANDALONE
+
+---
+If:
+  PathMatch: tests/.*\.c$
+CompileFlags:
+  Compiler: clang
+  Add:
+    - -g
+    - -O1
+    - -Wall
+    - -Wextra
+    - -fsanitize=address,undefined
+    - -fno-omit-frame-pointer
+    - -I../kernel
+    - -DHEAP_SIZE_BYTES=4194304
+    - -std=gnu99
+
+---
+If:
+  PathMatch: tools/.*\.c$
+CompileFlags:
+  Compiler: clang
+  Add:
+    - -O2
+    - -Wall
+    - -Wextra
+    - -idirafter
+    - ../kernel
+
+---
+If:
+  PathMatch: tools/.*\.(cc|cpp|cxx)$
+CompileFlags:
+  Compiler: clang++
+  Add:
+    - -O2
+    - -Wall
+    - -Wextra
+    - -std=c++17
+    - -I/usr/include/freetype2
+
+---
+If:
+  PathMatch: assets/sample/stub_module\.c$
+CompileFlags:
+  Compiler: clang

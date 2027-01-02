@@ -53,6 +53,39 @@ run the emulator; `xorriso` is needed only to create the ISO.
 Ensure the required tools are on `PATH` (or configure their paths in the
 Makefile for your environment).
 
+## VS Code and clangd
+
+The workspace recommends the LLVM clangd extension and uses clangd for C/C++
+completion, diagnostics, background indexing, and formatting. Install
+`clangd`, `clang-format`, and LLVM's `intercept-build` tool. C and C++ files
+format on save using the repository's `.clang-format`.
+
+Run `make compile-commands` once after opening the project, and again after
+changing build flags. It performs a full build to capture the real compiler
+commands in the ignored `compile_commands.json`; clangd uses that database for
+accurate project-wide background indexing. After regenerating it, run
+**clangd: Restart language server** from the VS Code Command Palette to start a
+fresh index.
+
+The **proOS: Refresh compilation database**, **proOS: Run unit tests**, and
+**proOS: Run QEMU smoke test** tasks are available from **Terminal: Run Task**.
+In the integrated terminal, `fd --type f | fzf` finds files interactively and
+`rg -n 'memory_heap_base' --glob '*.{c,h,cpp}'` searches C/C++ source. VS Code's
+Quick Open (`Ctrl+P`) and workspace search (`Ctrl+Shift+F`) are also available.
+
+For a one-command compile, Doxygen generation, and detached Chromium launch,
+load `tools/proos-map.fish` in Fish with `source tools/proos-map.fish`, then run
+`proos-map`. Pass a branch name (for example `proos-map main`) to report
+conflicts between committed revisions without switching branches; the map is
+still built from the current working tree. Uncommitted changes are not part of
+that Git conflict check. To use native Wayland instead of the default
+XWayland launch, run `set -x PROOS_MAP_OZONE wayland` in Fish before
+`proos-map`. The function disables Vulkan for that Wayland launch.
+
+`make generate-fonts` regenerates the BDF and GUI bitmap font. The GUI font
+generator requires FreeType development files; `make qemu-test` requires zlib
+development files in addition to QEMU.
+
 ## Build and run
 
 ```sh

@@ -1,0 +1,27 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "proOS: Refresh compilation database",
+            "type": "shell",
+            "command": "make",
+            "args": ["compile-commands"],
+            "problemMatcher": []
+        },
+        {
+            "label": "proOS: Run unit tests",
+            "type": "shell",
+            "command": "make",
+            "args": ["test"],
+            "group": "test",
+            "problemMatcher": []
+        },
+        {
+            "label": "proOS: Run QEMU smoke test",
+            "type": "shell",
+            "command": "make",
+            "args": ["qemu-test"],
+            "problemMatcher": []
+        }
+    ]
+}

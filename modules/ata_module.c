@@ -8,7 +8,6 @@
 #include "devmgr.h"
 #include "io.h"
 #include "klog.h"
-#include "memory.h"
 #include "partition.h"
 #include "string.h"
 

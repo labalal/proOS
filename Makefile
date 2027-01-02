@@ -60,6 +60,7 @@ ifeq ($(OS),Windows)
     LD := $(CROSS_PREFIX)i686-elf-ld$(EXEEXT)
     OBJCOPY := $(CROSS_PREFIX)i686-elf-objcopy$(EXEEXT)
     HOST_CC := clang$(EXEEXT)
+    HOST_CXX := clang++$(EXEEXT)
     export PATH := /c/i386-elf-binutils:$(PATH)
 else
     CROSS_PREFIX :=
@@ -69,6 +70,7 @@ else
     LD := ld -m elf_i386
     OBJCOPY := objcopy
     HOST_CC := clang
+    HOST_CXX := clang++
 endif
 
 DEBUG ?= 0
@@ -212,7 +214,7 @@ $(EMBEDDED_FONT_OBJ): $(EMBEDDED_FONT) | $(BUILD_DIR)
 	$(OBJCOPY) -I binary -O elf32-i386 -B i386 --rename-section .data=.rodata,alloc,load,readonly,data,contents $< $@
 endif
 
-.PHONY: all clean run-qemu run-qemu-virtio run-qemu-virtio-serial run-debug run-debug-virtio run-gdb gdb gdb-run qemu-test test iso app pmdtool FORCE
+.PHONY: all clean run-qemu run-qemu-virtio run-qemu-virtio-serial run-debug run-debug-virtio run-gdb gdb gdb-run qemu-test test iso app pmdtool generate-fonts generate-8x8-bdf generate-gui-font compile-commands FORCE
  
 all: $(DISK_IMG)
 
@@ -371,8 +373,31 @@ gdb: $(KERNEL_ELF)
 gdb-run:
 	bash tools/gdb_run.sh
 
-qemu-test: $(DISK_IMG)
-	python3 tools/qemu_test.py $(DISK_IMG)
+$(BUILD_DIR)/qemu_test: tools/qemu_test.cpp | $(BUILD_DIR)
+	$(HOST_CXX) -O2 -Wall -Wextra -std=c++17 $< -lz -o $@
+
+qemu-test: $(DISK_IMG) $(BUILD_DIR)/qemu_test
+	QEMU="$(QEMU)" ./$(BUILD_DIR)/qemu_test $(DISK_IMG)
+
+$(BUILD_DIR)/generate_8x8_bdf: tools/generate_8x8_bdf.c | $(BUILD_DIR)
+	$(HOST_CC) -O2 -Wall -Wextra -std=c99 $< -o $@
+
+FREETYPE_CFLAGS := $(shell pkg-config --cflags freetype2 2>/dev/null)
+FREETYPE_LIBS := $(shell pkg-config --libs freetype2 2>/dev/null)
+$(BUILD_DIR)/generate_gui_font: tools/generate_gui_font.cpp | $(BUILD_DIR)
+	@pkg-config --exists freetype2 || { echo "FreeType development files are required (pkg-config freetype2)" >&2; exit 1; }
+	$(HOST_CXX) -O2 -Wall -Wextra -std=c++17 $(FREETYPE_CFLAGS) $< $(FREETYPE_LIBS) -o $@
+
+$(BUILD_DIR)/sample_stub_module.o: assets/sample/stub_module.c | $(BUILD_DIR)
+	$(CC) $(MODULE_CFLAGS) -c $< -o $@
+
+generate-8x8-bdf: $(BUILD_DIR)/generate_8x8_bdf
+	./$(BUILD_DIR)/generate_8x8_bdf
+
+generate-gui-font: $(BUILD_DIR)/generate_gui_font
+	./$(BUILD_DIR)/generate_gui_font
+
+generate-fonts: generate-8x8-bdf generate-gui-font
 
 # Host-side unit tests with AddressSanitizer and UndefinedBehaviorSanitizer.
 TEST_CFLAGS := -g -O1 -Wall -Wextra -fsanitize=address,undefined -fno-omit-frame-pointer -Ikernel
@@ -388,6 +413,10 @@ $(PMD_TOOL): tools/pmdtool.c kernel/sha256.c kernel/sha256.h | $(BUILD_DIR)
 	$(HOST_CC) -O2 -Wall -Wextra -idirafter kernel -o $@ tools/pmdtool.c kernel/sha256.c
 
 pmdtool: $(PMD_TOOL)
+
+compile-commands:
+	@command -v intercept-build >/dev/null || { echo "intercept-build is required (install LLVM clang-tools)" >&2; exit 1; }
+	intercept-build --use-cc="$(HOST_CC)" --use-c++="$(HOST_CXX)" --cdb compile_commands.json $(MAKE) -B all $(BUILD_DIR)/test_memory $(PMD_TOOL) $(BUILD_DIR)/qemu_test $(BUILD_DIR)/generate_8x8_bdf $(BUILD_DIR)/generate_gui_font $(BUILD_DIR)/sample_stub_module.o
 
 clean:
 	rm -rf $(BUILD_DIR)
